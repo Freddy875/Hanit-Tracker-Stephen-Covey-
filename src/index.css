@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-purple: #7B3FA0;
+  --color-sidebar-purple: #5F2D79;
+  --color-deep-purple: #3B2044;
+  --color-gold: #D4AF37;
+  --color-gold-hover: #EBC85C;
+  --color-bronze: #B08D57;
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: #7B3FA0;
+    color: #FFFFFF;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 3px solid #EBC85C;
+    outline-offset: 2px;
+  }
+}
+
+.card-surface {
+  background-color: #FFFFFF;
+  color: #3B2044;
+  border-radius: 15px;
+  border: 2px solid #B08D57;
+  box-shadow: 0 4px 10px rgba(59, 32, 68, 0.35);
+}
+
+.card-completed {
+  background-color: #FFFFFF;
+  color: #3B2044;
+  border-radius: 15px;
+  border: 2px solid #D4AF37;
+  box-shadow: 0 4px 10px rgba(59, 32, 68, 0.35);
+}
+
+.card-featured {
+  background-color: #FFFFFF;
+  color: #3B2044;
+  border-radius: 20px;
+  border: 2px solid #D4AF37;
+  box-shadow: 0 4px 10px rgba(59, 32, 68, 0.35);
+}
+
+.btn-gold {
+  background-color: #D4AF37;
+  color: #3B2044;
+  border-radius: 10px;
+  border: 2px solid #D4AF37;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.btn-gold:hover:not(:disabled) {
+  background-color: #EBC85C;
+  border-color: #EBC85C;
+}
+
+.btn-outline-bronze {
+  background-color: #FFFFFF;
+  color: #3B2044;
+  border-radius: 10px;
+  border: 2px solid #B08D57;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  transition: background-color 150ms ease;
+}
+
+.btn-outline-bronze:hover:not(:disabled) {
+  background-color: #FAF6F0;
+}
+
+.btn-purple-deep {
+  background-color: #3B2044;
+  color: #FFFFFF;
+  border-radius: 10px;
+  border: 2px solid #3B2044;
+  font-weight: 700;
+  min-height: 44px;
+  min-width: 44px;
+  transition: opacity 150ms ease;
+}
+
+.btn-purple-deep:hover:not(:disabled) {
+  opacity: 0.92;
+}

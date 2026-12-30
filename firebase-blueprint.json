@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile, plan, token counters, and connection flags.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "plan": { "type": "string", "enum": ["free", "premium"] },
+        "premiumUntil": { "type": "string", "maxLength": 40 },
+        "tokensDailyUsed": { "type": "integer" },
+        "tokensDailyResetAt": { "type": "string", "maxLength": 40 },
+        "tokensWeeklyUsed": { "type": "integer" },
+        "tokensWeeklyResetAt": { "type": "string", "maxLength": 40 },
+        "habitsInitialized": { "type": "boolean" },
+        "telegramConnected": { "type": "boolean" },
+        "telegramUsername": { "type": "string", "maxLength": 100 },
+        "msTodoConnected": { "type": "boolean" },
+        "msTodoAccountEmail": { "type": "string", "maxLength": 150 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "photoURL",
+        "plan",
+        "premiumUntil",
+        "tokensDailyUsed",
+        "tokensDailyResetAt",
+        "tokensWeeklyUsed",
+        "tokensWeeklyResetAt",
+        "habitsInitialized",
+        "telegramConnected",
+        "telegramUsername",
+        "msTodoConnected",
+        "msTodoAccountEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserHabit": {
+      "title": "UserHabit",
+      "description": "A habit in a user's personal daily or weekly list.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "benefit": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "example": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "dimension": { "type": "string", "enum": ["Físico", "Mental", "Espiritual", "Social"] },
+        "frequency": { "type": "string", "enum": ["daily", "weekly"] },
+        "source": { "type": "string", "enum": ["covey", "personal", "community"] },
+        "sourceLabel": { "type": "string", "maxLength": 120 },
+        "communityHabitId": { "type": "string", "maxLength": 128 },
+        "order": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "msTodoTaskId": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "name",
+        "benefit",
+        "example",
+        "dimension",
+        "frequency",
+        "source",
+        "sourceLabel",
+        "communityHabitId",
+        "order",
+        "active",
+        "msTodoTaskId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HabitEntry": {
+      "title": "HabitEntry",
+      "description": "A single day or week completion log and note for a user's habit.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "habitId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "habitName": { "type": "string", "maxLength": 80 },
+        "dimension": { "type": "string", "enum": ["Físico", "Mental", "Espiritual", "Social"] },
+        "dateKey": { "type": "string", "maxLength": 20, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "periodKey": { "type": "string", "maxLength": 30 },
+        "completed": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 2000 },
+        "via": { "type": "string", "enum": ["app", "chat", "telegram", "mstodo"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "habitId",
+        "habitName",
+        "dimension",
+        "dateKey",
+        "periodKey",
+        "completed",
+        "note",
+        "via",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityHabit": {
+      "title": "CommunityHabit",
+      "description": "Publicly shared habit card in Comunidad without any user PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "benefit": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "example": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "dimension": { "type": "string", "enum": ["Físico", "Mental", "Espiritual", "Social"] },
+        "frequency": { "type": "string", "enum": ["daily", "weekly"] },
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorDisplayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "isCovey": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "benefit",
+        "example",
+        "dimension",
+        "frequency",
+        "authorId",
+        "authorDisplayName",
+        "isCovey",
+        "hidden",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentSubmission": {
+      "title": "PaymentSubmission",
+      "description": "Manual bank transfer receipt submission for 30-day Premium activation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userDisplayName": { "type": "string", "maxLength": 100 },
+        "amountMxn": { "type": "integer" },
+        "concept": { "type": "string", "maxLength": 80 },
+        "receiptImageDataUrl": { "type": "string", "maxLength": 450000 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "rejectionReason": { "type": "string", "maxLength": 300 },
+        "reviewedAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "userDisplayName",
+        "amountMxn",
+        "concept",
+        "receiptImageDataUrl",
+        "status",
+        "rejectionReason",
+        "reviewedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatFeedback": {
+      "title": "ChatFeedback",
+      "description": "Thumbs up/down rating and optional reason on assistant responses.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "enum": ["app", "telegram"] },
+        "rating": { "type": "string", "enum": ["up", "down"] },
+        "reason": { "type": "string", "maxLength": 500 },
+        "messageText": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "source",
+        "rating",
+        "reason",
+        "messageText",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and system-managed plan/token counters."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/UserHabit" },
+      "description": "Owner-only personal habits list."
+    },
+    "/users/{userId}/entries/{entryId}": {
+      "schema": { "$ref": "#/entities/HabitEntry" },
+      "description": "Owner-only daily/weekly habit completion entries and notes."
+    },
+    "/communityHabits/{communityHabitId}": {
+      "schema": { "$ref": "#/entities/CommunityHabit" },
+      "description": "Moderated community habit cards without user PII."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentSubmission" },
+      "description": "Transfer receipt submissions reviewed by admin."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/ChatFeedback" },
+      "description": "User ratings and optional reasons for chat responses."
+    }
+  }
+}

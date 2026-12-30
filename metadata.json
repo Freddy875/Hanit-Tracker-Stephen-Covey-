@@ -1,0 +1,6 @@
+{
+  "name": "Mis hábitos",
+  "description": "Registro diario de hábitos sencillo con voz, texto o foto, sincronizado con Telegram y Microsoft To Do.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

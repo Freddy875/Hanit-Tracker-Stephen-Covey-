@@ -1,0 +1,425 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default Deny Everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'fer875nandosm@gmail.com')
+      );
+    }
+
+    function isValidDimension(dim) {
+      return dim in ['Físico', 'Mental', 'Espiritual', 'Social'];
+    }
+
+    function isValidFrequency(freq) {
+      return freq in ['daily', 'weekly'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'photoURL', 'plan', 'premiumUntil',
+          'tokensDailyUsed', 'tokensDailyResetAt', 'tokensWeeklyUsed',
+          'tokensWeeklyResetAt', 'habitsInitialized', 'telegramConnected',
+          'telegramUsername', 'msTodoConnected', 'msTodoAccountEmail',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoURL', 'plan', 'premiumUntil',
+          'tokensDailyUsed', 'tokensDailyResetAt', 'tokensWeeklyUsed',
+          'tokensWeeklyResetAt', 'habitsInitialized', 'telegramConnected',
+          'telegramUsername', 'msTodoConnected', 'msTodoAccountEmail',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() <= 150 &&
+        data.photoURL is string && data.photoURL.size() <= 500 &&
+        data.plan in ['free', 'premium'] &&
+        data.premiumUntil is string && data.premiumUntil.size() <= 40 &&
+        data.tokensDailyUsed is int && data.tokensDailyUsed >= 0 && data.tokensDailyUsed <= 1000 &&
+        data.tokensDailyResetAt is string && data.tokensDailyResetAt.size() <= 40 &&
+        data.tokensWeeklyUsed is int && data.tokensWeeklyUsed >= 0 && data.tokensWeeklyUsed <= 5000 &&
+        data.tokensWeeklyResetAt is string && data.tokensWeeklyResetAt.size() <= 40 &&
+        data.habitsInitialized is bool &&
+        data.telegramConnected is bool &&
+        data.telegramUsername is string && data.telegramUsername.size() <= 100 &&
+        data.msTodoConnected is bool &&
+        data.msTodoAccountEmail is string && data.msTodoAccountEmail.size() <= 150 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserHabit(data, userId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'name', 'benefit', 'example', 'dimension', 'frequency',
+          'source', 'sourceLabel', 'communityHabitId', 'order', 'active',
+          'msTodoTaskId', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'name', 'benefit', 'example', 'dimension', 'frequency',
+          'source', 'sourceLabel', 'communityHabitId', 'order', 'active',
+          'msTodoTaskId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.userId == userId &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.benefit is string && data.benefit.size() >= 1 && data.benefit.size() <= 300 &&
+        data.example is string && data.example.size() >= 1 && data.example.size() <= 400 &&
+        isValidDimension(data.dimension) &&
+        isValidFrequency(data.frequency) &&
+        data.source in ['covey', 'personal', 'community'] &&
+        data.sourceLabel is string && data.sourceLabel.size() <= 120 &&
+        data.communityHabitId is string && data.communityHabitId.size() <= 128 &&
+        data.order is int && data.order >= 0 && data.order <= 1000 &&
+        data.active is bool &&
+        data.msTodoTaskId is string && data.msTodoTaskId.size() <= 256 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHabitEntry(data, userId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'habitId', 'habitName', 'dimension', 'dateKey',
+          'periodKey', 'completed', 'note', 'via', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'habitId', 'habitName', 'dimension', 'dateKey',
+          'periodKey', 'completed', 'note', 'via', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.userId == userId &&
+        isValidId(data.habitId) &&
+        data.habitName is string && data.habitName.size() >= 1 && data.habitName.size() <= 80 &&
+        isValidDimension(data.dimension) &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.periodKey is string && data.periodKey.size() >= 10 && data.periodKey.size() <= 30 &&
+        data.completed is bool &&
+        data.note is string && data.note.size() <= 2000 &&
+        data.via in ['app', 'chat', 'telegram', 'mstodo'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityHabit(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'benefit', 'example', 'dimension', 'frequency',
+          'authorId', 'authorDisplayName', 'isCovey', 'hidden', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'benefit', 'example', 'dimension', 'frequency',
+          'authorId', 'authorDisplayName', 'isCovey', 'hidden', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+        data.benefit is string && data.benefit.size() >= 1 && data.benefit.size() <= 300 &&
+        data.example is string && data.example.size() >= 1 && data.example.size() <= 400 &&
+        isValidDimension(data.dimension) &&
+        isValidFrequency(data.frequency) &&
+        isValidId(data.authorId) &&
+        data.authorDisplayName is string && data.authorDisplayName.size() >= 1 && data.authorDisplayName.size() <= 80 &&
+        data.isCovey is bool &&
+        data.hidden is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'userDisplayName', 'amountMxn', 'concept',
+          'receiptImageDataUrl', 'status', 'rejectionReason', 'reviewedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'userDisplayName', 'amountMxn', 'concept',
+          'receiptImageDataUrl', 'status', 'rejectionReason', 'reviewedAt',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.userId) &&
+        data.userDisplayName is string && data.userDisplayName.size() <= 100 &&
+        data.amountMxn is int && data.amountMxn == 89 &&
+        data.concept is string && data.concept == 'Mis hábitos' &&
+        data.receiptImageDataUrl is string && data.receiptImageDataUrl.size() <= 450000 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.rejectionReason is string && data.rejectionReason.size() <= 300 &&
+        data.reviewedAt is string && data.reviewedAt.size() <= 40 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+          'id', 'userId', 'source', 'rating', 'reason', 'messageText', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'source', 'rating', 'reason', 'messageText', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.userId == request.auth.uid &&
+        data.source in ['app', 'telegram'] &&
+        data.rating in ['up', 'down'] &&
+        data.reason is string && data.reason.size() <= 500 &&
+        data.messageText is string && data.messageText.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection: users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().plan == 'free' &&
+        incoming().premiumUntil == '' &&
+        incoming().tokensDailyUsed == 0 &&
+        incoming().tokensWeeklyUsed == 0 &&
+        incoming().telegramConnected == false &&
+        incoming().telegramUsername == '' &&
+        incoming().msTodoConnected == false &&
+        incoming().msTodoAccountEmail == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'habitsInitialized', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // --- Subcollection: users/{userId}/habits/{habitId} ---
+      match /habits/{habitId} {
+        allow get: if isValidId(userId) && isValidId(habitId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(habitId) &&
+          isOwner(userId) &&
+          isValidUserHabit(incoming(), userId) &&
+          incoming().id == habitId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) &&
+          isValidId(habitId) &&
+          isOwner(userId) &&
+          isValidUserHabit(incoming(), userId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'benefit', 'example', 'dimension', 'frequency',
+            'order', 'active', 'sourceLabel', 'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId) && isValidId(habitId) && isOwner(userId);
+      }
+
+      // --- Subcollection: users/{userId}/entries/{entryId} ---
+      match /entries/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidHabitEntry(incoming(), userId) &&
+          incoming().id == entryId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isValidId(userId) &&
+          isValidId(entryId) &&
+          isOwner(userId) &&
+          isValidHabitEntry(incoming(), userId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          incoming().habitId == existing().habitId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'completed', 'note', 'habitName', 'dimension', 'via', 'updatedAt'
+          ]) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+    }
+
+    // --- Collection: communityHabits/{communityHabitId} ---
+    match /communityHabits/{communityHabitId} {
+      allow get: if isValidId(communityHabitId) && isSignedIn() && (
+        existing().hidden == false ||
+        existing().authorId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.hidden == false ||
+        resource.data.authorId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // Creation goes through server-side moderation (/api/community/publish) or admin
+      allow create: if isValidId(communityHabitId) &&
+        isAdmin() &&
+        isValidCommunityHabit(incoming()) &&
+        incoming().id == communityHabitId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(communityHabitId) &&
+        isValidCommunityHabit(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().authorId == existing().authorId &&
+        incoming().isCovey == existing().isCovey &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isSignedIn() &&
+            existing().isCovey == false &&
+            existing().authorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'benefit', 'example', 'dimension', 'frequency', 'hidden', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(communityHabitId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().isCovey == false && existing().authorId == request.auth.uid)
+      );
+    }
+
+    // --- Collection: payments/{paymentId} ---
+    match /payments/{paymentId} {
+      allow get: if isValidId(paymentId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isValidId(paymentId) &&
+        isSignedIn() &&
+        isValidPayment(incoming()) &&
+        incoming().id == paymentId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().rejectionReason == '' &&
+        incoming().reviewedAt == '' &&
+        incoming().receiptImageDataUrl.size() > 20 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      // Terminal state locking: only admin can review pending payments
+      allow update: if isValidId(paymentId) &&
+        isAdmin() &&
+        existing().status == 'pending' &&
+        isValidPayment(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'rejectionReason', 'reviewedAt', 'receiptImageDataUrl', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // --- Collection: feedback/{feedbackId} ---
+    match /feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && isSignedIn() && (
+        existing().userId == request.auth.uid || isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isValidId(feedbackId) &&
+        isSignedIn() &&
+        isValidFeedback(incoming()) &&
+        incoming().id == feedbackId &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --- Connection test document (read-only ping) ---
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Server-only private collections (strictly denied from client SDK) ---
+    match /admins/{adminId} {
+      allow read, write: if false;
+    }
+    match /telegramLinks/{tokenId} {
+      allow read, write: if false;
+    }
+    match /telegramConnections/{chatId} {
+      allow read, write: if false;
+    }
+    match /telegramProcessedUpdates/{updateId} {
+      allow read, write: if false;
+    }
+    match /msTodoTokens/{userId} {
+      allow read, write: if false;
+    }
+  }
+}
